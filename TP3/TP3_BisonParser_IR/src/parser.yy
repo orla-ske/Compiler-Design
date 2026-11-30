@@ -69,6 +69,10 @@ static std::shared_ptr<Node> make_binop(const std::shared_ptr<Node> &left, const
 %code {
     #undef YYSTYPE_IS_TRIVIAL
     #define YYINITDEPTH 1000
+    // with a fixed stack the free at the end of yyparse is never reached, g++ still warns about it
+    #if defined(__GNUC__) && !defined(__clang__)
+    #pragma GCC diagnostic ignored "-Wfree-nonheap-object"
+    #endif
 }
 
 %define api.value.type {SemanticValue}

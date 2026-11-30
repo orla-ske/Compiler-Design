@@ -1,5 +1,6 @@
 #include <fstream>
 #include <iostream>
+#include <map>
 #include <sstream>
 #include <vector>
 #include "tokens.hpp"
@@ -119,6 +120,38 @@ static void print_ast(const std::shared_ptr<Node> &node, int depth, const std::s
     }
 }
 
+static void print_ir(const GeneratedIR &gen)
+{
+    for (const auto &instr : gen.code.code)
+    {
+        if (auto a = std::dynamic_pointer_cast<AssignmentCode>(instr))
+        {
+            std::cout << "    " << a->var << " = " << a->left;
+            if (!a->op.empty())
+                std::cout << " " << a->op << " " << a->right;
+            std::cout << "\n";
+        }
+        else if (auto j = std::dynamic_pointer_cast<JumpCode>(instr))
+            std::cout << "    goto " << j->dist << "\n";
+        else if (auto l = std::dynamic_pointer_cast<LabelCode>(instr))
+            std::cout << l->label << ":\n";
+        else if (auto c = std::dynamic_pointer_cast<CompareCodeIR>(instr))
+            std::cout << "    if " << c->left << " " << c->operation << " " << c->right << " goto " << c->jump << "\n";
+        else if (auto p = std::dynamic_pointer_cast<PrintCodeIR>(instr))
+            std::cout << "    print " << p->type << " " << p->value << "\n";
+    }
+
+    // unordered maps, sorted so the output is the same on every run
+    std::map<std::string, std::string> ids(gen.identifiers.begin(), gen.identifiers.end());
+    std::map<std::string, std::string> consts(gen.constants.begin(), gen.constants.end());
+    std::cout << "\nSymbol table:\n";
+    for (const auto &[name, type] : ids)
+        std::cout << "    " << name << " : " << type << "\n";
+    std::cout << "\nString constants:\n";
+    for (const auto &[sym, text] : consts)
+        std::cout << "    " << sym << " = \"" << text << "\"\n";
+}
+
 int main(int argc, char *argv[])
 {
     std::string path = argc > 1 ? argv[1] : "../read.txt";
@@ -148,9 +181,12 @@ int main(int argc, char *argv[])
     }
 
     std::cout << "Parsing successful!\n";
+    std::cout << "\nAST:\n";
     print_ast(g_ast_root, 0);
-    //auto root = g_ast_root;
-    //IntermediateCodeGen irgen(root);
-    //auto gen = irgen.get();
+
+    IntermediateCodeGen irgen(g_ast_root);
+    auto gen = irgen.get();
+    std::cout << "\nIR:\n";
+    print_ir(gen);
     return 0;
 }

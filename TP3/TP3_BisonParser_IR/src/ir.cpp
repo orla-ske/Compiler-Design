@@ -56,8 +56,8 @@ std::string IntermediateCodeGen::exec_expr(const std::shared_ptr<Node> &n)
         return id->getValue();
     if (auto num = std::dynamic_pointer_cast<NumberNode>(n))
         return num->getValue();
-    
-    // Extend this with more operators (optional)
+
+    // extend this with more operators (optional)
     auto bin = std::dynamic_pointer_cast<BinOpNode>(n);
     auto left = exec_expr(bin->left);
     auto right = exec_expr(bin->right);
@@ -77,7 +77,7 @@ void IntermediateCodeGen::exec_condition(const std::shared_ptr<Condition> &c)
 {
     auto left = exec_expr(c->left_expression);
     auto right = exec_expr(c->right_expression);
-    // Compare should jump to the label of the next emitted label (body)
+    // compare should jump to the label of the next emitted label (body)
     auto body = currentLabel();
     arr.append(make_compare(left, c->comparison.value, right, body));
 }
@@ -100,7 +100,11 @@ void IntermediateCodeGen::exec_if(const std::shared_ptr<IfStatement> &i)
     }
     else
     {
-        // Complete else IR
+        // no else: a false condition jumps straight past the body
+        arr.append(make_jump(end_if));
+        arr.append(make_label(body));
+        exec_statement(i->if_body);
+        arr.append(make_label(end_if));
     }
 }
 
@@ -109,7 +113,13 @@ void IntermediateCodeGen::exec_while(const std::shared_ptr<WhileStatement> &w)
     auto start_loop = nextLabel();
     arr.append(make_label(start_loop));
     exec_condition(w->condition);
-    // Complete while loop IR
+    auto body = nextLabel();
+    auto end_loop = nextLabel();
+    arr.append(make_jump(end_loop));
+    arr.append(make_label(body));
+    exec_statement(w->body);
+    arr.append(make_jump(start_loop));
+    arr.append(make_label(end_loop));
 }
 
 void IntermediateCodeGen::exec_print(const std::shared_ptr<PrintStatement> &p)
@@ -122,7 +132,8 @@ void IntermediateCodeGen::exec_print(const std::shared_ptr<PrintStatement> &p)
     }
     else
     {
-        // Coplete with print integers IR
+        auto value = exec_expr(p->intExpr);
+        arr.append(make_print("int", value));
     }
 }
 
