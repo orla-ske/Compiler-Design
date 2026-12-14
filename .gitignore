@@ -71,7 +71,6 @@ Testing/
 .DS_Store
 
 # course material from the professor and submission archives, not published here
-TP1/context/TP_01_CompilerProject.pdf
-TP2/context/02 Formal_approaches.pdf
-TP3/context/03 Formal_approaches.pdf
+TP*/context/*.pdf
+TP*/context/Compiler_executable/
 *.zip
